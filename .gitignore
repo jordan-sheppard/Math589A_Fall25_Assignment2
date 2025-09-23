@@ -1,2 +1,10 @@
 # Local development setup
 .python-version
+
+# Latex non-source compilation files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.pdf
+*.synctex.gz
