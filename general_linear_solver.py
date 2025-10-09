@@ -2,8 +2,6 @@ from logging_setup import logger
 from plu_decomposition import plu_decomposition_in_place
 import numpy as np
 
-TOL = 1
-
 def paqlu_decomposition_in_place(A: np.ndarray, tol:float=1e-6):
     """
     Compute an in-place PAQ = LU decomposition of a rectangular matrix A with
@@ -114,6 +112,33 @@ def paqlu_decomposition_in_place(A: np.ndarray, tol:float=1e-6):
       i.e. A0[P, :][:, Q] == L @ U (modulo rounding).
     """
     return plu_decomposition_in_place(A, tol)
+
+
+def forward_sub(L: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Solves the square lower-triangular system Lx = b
+    using forward substitution.
+    Assumes all diagonal entries of L are nonzero.
+    """
+    r = L.shape[0]  # Number of rows
+    x = np.zeros(r)
+    for i in range(r):
+      # Use all known entries of x, along with diagonal
+      # entry of L, to get new entry of x
+      x[i] = (b[i] - L[i,:i] @ x[:i]) / L[i,i]
+    return x
+
+def backward_sub(U: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Solves the square upper-triangular system Ux = b
+    using backward substitution.
+    Assumes all diagonal/pivot entries of U are nonzero.
+    """
+    r = U.shape[0]   # Number of rows 
+    x = np.zeros(r)
+    for i in reversed(range(r)):
+      # Use all known entries of x, along with diagonal
+      # entry of U, to get new entry of x
+      x[i] = (b[i] - U[i,i:] @ x[i:]) / U[i,i]
+    return x
 
 
 def solve(A, b):
