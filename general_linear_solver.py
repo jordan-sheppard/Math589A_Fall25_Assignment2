@@ -155,6 +155,103 @@ def backward_sub(U: np.ndarray, b: np.ndarray, tol: float=1e-6) -> Optional[np.n
           logger.info(f"Equations are consistent with x[{i}]=0.")
     return x
 
+def find_particular_solution(
+  P: np.ndarray,
+  Q: np.ndarray,
+  L: np.ndarray,
+  U: np.ndarray,
+  b: np.ndarray
+) -> Optional[np.ndarray]:
+    """Finds a particular solution (c) to Ax=b, where 
+    A is decomposed using PAQ = LU.
+
+    This is found by finding solutions for all pivot (basic)
+    variables, and setting all free varibles to zero.
+
+    Essentially, we solve Ax = b by noticing:
+    A = P^T L U Q^T
+    so we want to solve 
+    Ax = (P^T L U Q^T)x = (P^T L) U (Q^T x) = b.
+
+    The steps then become:
+    (i)   Solve (P^T L) y = b <=> Ly = Pb for y
+    (ii)  Fixing x_permuted := Q^T x, solve 
+          U(Q^T x) = y <=> U (x_permuted) = y for x_permuted
+    (iii) Find x = Qx_permuted
+
+    At each step, mainly the pivot variables are treated;
+    all free variables are added on as zeros in x_permuted 
+    at the end of the vector before then transforming
+    back to x.
+    """
+    # --- (0) Preprocessing ---
+    # Get dimension (n) of solution vector, and rank of A (r) 
+    r = L.shape[0]
+    n = U.shape[1]
+
+    # Edge case: zero rank - return vector of all zeros as particular solution 
+    if r == 0:
+      return np.zeros(n)
+    
+    # Get columns of U corresponding to pivot variables 
+    # (should be first r columns by how PAQ=LU can be expected
+    # to return its data).
+    U_B = U[:,:r]
+
+    # --- (i) Solve Ly = Pb for y ---
+    # Solve for the first r rows (where r = rank(A)); the
+    # rest of y are free variables.
+    b_permuted = P @ b
+    y_pivot = forward_sub(L[:r,:], b_permuted[:r])
+
+    # --- (ii) Solve U (x_permuted) = y for x_permuted ---
+    # Solve first for pivot variables (z): U_B z = y_pivot
+    # (where U_B is the first r columns of U)
+    # Solve using back substitution.
+    x_permuted_pivot = backward_sub(U_B, y_pivot)
+    
+    # If the pivot system is inconsistent, return None
+    if x_permuted_pivot is None:  
+      return None
+    
+    # Construct the full x_permuted by putting pivot variables first,
+    # and setting all free variables to zero
+    x_permuted = np.hstack((x_permuted_pivot, np.zeros(n-r)))
+
+    # --- (iii) Find c = Q x_permuted ---
+    c = Q @ x_permuted    # This is the particular solution 
+    return c 
+   
+
+def find_nullspace(
+  Q: np.ndarray,
+  L: np.ndarray,
+  U: np.ndarray,
+) -> np.ndarray:
+    """Builds a nullspace matrix."""
+    # Get needed dimensions
+    r, n = U.shape
+    m = L.shape[0]
+
+    # Check for full rank matrix.
+    if r == min(m,n):
+      return np.zeros((n,0))    # Should be an array of size(n,0)
+    
+    # Matrix not full rank - find nullspace of U (which is nullspace of A)
+    N = np.zeros((n,n-r))
+    U_B = U[:,:r]
+    U_F = U[:,r:]
+    for i in range(n-r):
+      # Set free variable x_i = 1, all other free variables 0
+      # and solve for pivot variables in homogeneous system
+      # Ux = 0
+      n_i_permuted = backward_sub(U_B, -U_F[:,i])
+
+      # Make sure to permute variables in correct order.
+      N[:,i] = Q @ n_i_permuted
+    
+    return N 
+
 
 def solve(A, b):
     """
@@ -189,15 +286,15 @@ def solve(A, b):
 
     Returns
     -------
-    N : numpy.ndarray, shape (n, f)
-        Basis for the nullspace (homogeneous solutions) of A. If f == 0 (full
-        column rank), N is an array with shape (n, 0). Columns of N are
-        linearly independent and span {x : A @ x == 0}.
-
     c : numpy.ndarray, shape (n,) or (n, k)
         A particular solution of A x = b. If multiple right-hand sides are
         provided (b shape (m,k)), c has shape (n,k). If the system is
         inconsistent (no solution), the function should raise a ValueError.
+  
+    N : numpy.ndarray, shape (n, f)
+        Basis for the nullspace (homogeneous solutions) of A. If f == 0 (full
+        column rank), N is an array with shape (n, 0). Columns of N are
+        linearly independent and span {x : A @ x == 0}.
 
     Algorithm outline (implementation guidance)
     1. Compute a PAQ = LU decomposition of A using paqlu_decomposition_in_place
@@ -248,7 +345,7 @@ def solve(A, b):
 
     Returns
     -------
-    N, c : numpy.ndarray, numpy.ndarray
+    c, N: numpy.ndarray, numpy.ndarray
 
     Notes
     - This stub assumes an implementation will rely on paqlu_decomposition_in_place.
@@ -256,10 +353,47 @@ def solve(A, b):
       real and A is real, return real N and c; if complex, return complex types.
 
     """
+    # Handle edge cases 
+    m, n = A.shape 
+    if m == 0 and n==0:   # Empty matrix 
+      return np.zeros(0), np.zeros((0,0))
+    elif m == 0:
+      return np.zeros(n), np.eye(n)
+    elif n == 0:
+      if np.allclose(b, np.zeros_like(b)):
+        return b, np.zeros((n,0))   # b=0 is only solution; no null space
+      else:
+        return None, None  # Inconsistent; no results.
+
     # Decompose A using PAQ = LU 
     P, Q, L, U = paqlu_decomposition_in_place(A)
 
-    # Find rank of A 
-    r = U.shape[0]    # Number of rows in U is r 
+    # Find a particular solution Ac = b using pivot variables,
+    # setting all free variables to 0.
+    c = find_particular_solution(P, Q, L, U, b)
+    if c is None:   # Inconsistent system. Return None for "No solution"
+      return None, None
+
+    # Find a matrix N whose columns form a basis for the 
+    # nullspace of A; that is, AN = 0.
+    N = find_nullspace(Q, L, U)
+
+    # Return in order (particular, nullspace)
+    return c, N
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   
 
 
