@@ -2,7 +2,7 @@ from logging_setup import logger
 from typing import Optional
 import numpy as np
 
-def plu_decomposition_full(
+def plu_decomposition_in_place(
     A: np.ndarray,
     tol:float=1e-6
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -103,10 +103,3 @@ def plu_decomposition_full(
     logger.info(f"Final L:\n{L}")
     logger.info(f"Final U:\n{U}")
     return P, Q, L, U
-
-
-
-def plu_decomposition_in_place(A: np.ndarray):
-    pass
-    # Note: P must be a vector, not array
-    # return P, Q, A
