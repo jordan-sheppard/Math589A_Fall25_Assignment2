@@ -5,7 +5,7 @@ import numpy as np
 def plu_decomposition_in_place(
     A: np.ndarray,
     tol:float=1e-6
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Computes the PAQ = LU decomposition of an arbitrary
     matrix A.
     """
