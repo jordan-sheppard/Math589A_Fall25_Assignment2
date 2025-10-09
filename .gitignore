@@ -1,6 +1,9 @@
 # Local development setup
 .python-version
 
+# Binary files 
+__pycache__
+
 # Latex non-source compilation files
 *.aux
 *.fdb_latexmk
