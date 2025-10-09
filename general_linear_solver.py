@@ -1,5 +1,7 @@
 from logging_setup import logger
 from plu_decomposition import plu_decomposition_in_place
+
+from typing import Optional
 import numpy as np
 
 def paqlu_decomposition_in_place(A: np.ndarray, tol:float=1e-6):
@@ -127,17 +129,30 @@ def forward_sub(L: np.ndarray, b: np.ndarray) -> np.ndarray:
       x[i] = (b[i] - L[i,:i] @ x[:i]) / L[i,i]
     return x
 
-def backward_sub(U: np.ndarray, b: np.ndarray) -> np.ndarray:
+def backward_sub(U: np.ndarray, b: np.ndarray, tol: float=1e-6) -> Optional[np.ndarray]:
     """Solves the square upper-triangular system Ux = b
     using backward substitution.
-    Assumes all diagonal/pivot entries of U are nonzero.
+    If a pivot/diagonal entry is zero, checks for consistency
+    in the given system.
     """
     r = U.shape[0]   # Number of rows 
     x = np.zeros(r)
     for i in reversed(range(r)):
-      # Use all known entries of x, along with diagonal
-      # entry of U, to get new entry of x
-      x[i] = (b[i] - U[i,i:] @ x[i:]) / U[i,i]
+      if np.abs(U[i,i]) >= tol:
+        # Nonzero pivot:
+        # Use all known entries of x, along with diagonal
+        # entry of U, to get new entry of x
+        x[i] = (b[i] - U[i,i:] @ x[i:]) / U[i,i]
+      else:
+        # Zero pivot:
+        # Ensure consistency for the system so far.
+        logger.info(f"Zero pivot in row {i} of U. Checking consistency")
+        eq_difference = b[i] - U[i,i:] @ x[i:]
+        if np.abs(eq_difference) >= tol:
+          logger.info(f"Equations are inconsistent with x[{i}]=0. Aborting.")
+          return None   # Returns None if there is no solution.
+        else:
+          logger.info(f"Equations are consistent with x[{i}]=0.")
     return x
 
 
