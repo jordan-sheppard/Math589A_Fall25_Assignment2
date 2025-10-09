@@ -1,4 +1,10 @@
-def paqlu_decomposition_in_place(A):
+from logging_setup import logger
+from plu_decomposition import plu_decomposition_in_place
+import numpy as np
+
+TOL = 1
+
+def paqlu_decomposition_in_place(A: np.ndarray, tol:float=1e-6):
     """
     Compute an in-place PAQ = LU decomposition of a rectangular matrix A with
     row and column pivoting. This is a stub: the function body is not
@@ -107,7 +113,7 @@ def paqlu_decomposition_in_place(A):
           (permute rows by P) and (permute columns by Q) to get L and U
       i.e. A0[P, :][:, Q] == L @ U (modulo rounding).
     """
-    raise NotImplementedError("paqlu_decomposition_in_place is a stub; implement factorization here.")
+    return plu_decomposition_in_place(A, tol)
 
 
 def solve(A, b):
