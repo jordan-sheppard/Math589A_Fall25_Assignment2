@@ -1,8 +1,10 @@
 from logging_setup import logger
+from typing import Optional
 import numpy as np
 
 def plu_decomposition_full(
-    A: np.ndarray
+    A: np.ndarray,
+    tol:float=1e-6
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Computes the PAQ = LU decomposition of an arbitrary
     matrix A.
@@ -36,7 +38,7 @@ def plu_decomposition_full(
         
         # If we have a zero pivot, check if any columns to right have
         # non-zero pivot
-        if np.allclose(pivot, 0):   # Do full pivoting at this step - find largest element in remaining submatrix
+        if pivot < tol:   # Do full pivoting at this step - find largest element in remaining submatrix
             if k == n-1:            # Remaining submatrix is empty
                 logger.info("No more nonzero pivots exist! Exiting gaussian elimination loop...")
                 r -= 1      # Only one zero column - rank is full rank minus 1
@@ -45,7 +47,7 @@ def plu_decomposition_full(
             row, col = np.unravel_index(np.argmax(np.abs(U[k:, k+1:])), U[k:, k+1:].shape) + np.array([k,k+1])   
             new_pivot = np.abs(U[row,col])
             logger.info(f"Largest entry absolute value is {new_pivot } found at row r = {row} and column c = {col}.")
-            if np.allclose(new_pivot, 0):
+            if new_pivot < tol:
                 r = k       # This column and all past are all zeros. So we have no more pivots.
                 logger.info("No more nonzero pivots exist! Exiting gaussian elimination loop...")
                 break
