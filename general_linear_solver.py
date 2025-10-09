@@ -256,4 +256,10 @@ def solve(A, b):
       real and A is real, return real N and c; if complex, return complex types.
 
     """
-    raise NotImplementedError("solve is a stub; implement parametric solver here.")
+    # Decompose A using PAQ = LU 
+    P, Q, L, U = paqlu_decomposition_in_place(A)
+
+    # Find rank of A 
+    r = U.shape[0]    # Number of rows in U is r 
+
+
