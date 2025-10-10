@@ -369,7 +369,7 @@ def solve(A, b):
 
     Returns
     -------
-    c, N: numpy.ndarray, numpy.ndarray
+    N, c: numpy.ndarray, numpy.ndarray
 
     Notes
     - This stub assumes an implementation will rely on paqlu_decomposition_in_place.
@@ -406,7 +406,7 @@ def solve(A, b):
     N = find_nullspace(Q, L, U)
 
     # Return in order (particular solution, nullspace basis)
-    return c, N
+    return N, c
 
 
 
