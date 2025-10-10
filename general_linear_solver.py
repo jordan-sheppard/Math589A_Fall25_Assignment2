@@ -125,7 +125,7 @@ def forward_sub(L: np.ndarray, b: np.ndarray) -> np.ndarray:
     logger.info(f"Passed in L:\n{str(L)}")
     logger.info(f"Passed in b:\n{str(b)}")
     r = L.shape[0]  # Number of rows
-    x = np.zeros((r, 1))
+    x = np.zeros(r)
     for i in range(r):
       # Use all known entries of x, along with diagonal
       # entry of L, to get new entry of x
@@ -139,7 +139,7 @@ def backward_sub(U: np.ndarray, b: np.ndarray, tol: float=1e-6) -> Optional[np.n
     in the given system.
     """
     r = U.shape[0]   # Number of rows 
-    x = np.zeros((r,1))
+    x = np.zeros(r)
     for i in reversed(range(r)):
       if np.abs(U[i,i]) >= tol:
         # Nonzero pivot:
@@ -401,7 +401,16 @@ def solve(A, b):
 
     # Find a particular solution Ac = b using pivot variables,
     # setting all free variables to 0.
-    c = find_particular_solution(P, Q, L, U, b)   # Returns NONE if no particular solution
+    c = np.zeros_like(b)
+    for i in range(b.shape[1]):
+      b_vec = b[:,i]
+      c_vec = find_particular_solution(P, Q, L, U, b_vec)   # Returns NONE if no particular solution
+      
+      # If any inconsistency, return None! Otherwise, store as column
+      if c_vec is None:
+        return None, N
+      else:
+        c[:,i] = c_vec
 
     # Return in order (particular solution, nullspace basis)
     return c, N
