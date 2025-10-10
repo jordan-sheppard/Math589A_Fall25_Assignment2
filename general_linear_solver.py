@@ -125,7 +125,7 @@ def forward_sub(L: np.ndarray, b: np.ndarray) -> np.ndarray:
     logger.info(f"Passed in L:\n{str(L)}")
     logger.info(f"Passed in b:\n{str(b)}")
     r = L.shape[0]  # Number of rows
-    x = np.zeros(r)
+    x = np.zeros((r, 1))
     for i in range(r):
       # Use all known entries of x, along with diagonal
       # entry of L, to get new entry of x
@@ -139,7 +139,7 @@ def backward_sub(U: np.ndarray, b: np.ndarray, tol: float=1e-6) -> Optional[np.n
     in the given system.
     """
     r = U.shape[0]   # Number of rows 
-    x = np.zeros(r)
+    x = np.zeros((r,1))
     for i in reversed(range(r)):
       if np.abs(U[i,i]) >= tol:
         # Nonzero pivot:
@@ -395,18 +395,16 @@ def solve(A, b):
     # Decompose A using PAQ = LU 
     P, Q, L, U = paqlu_decomposition_in_place(A)
 
-    # Find a particular solution Ac = b using pivot variables,
-    # setting all free variables to 0.
-    c = find_particular_solution(P, Q, L, U, b)
-    if c is None:   # Inconsistent system. Return None for "No solution"
-      return None, None
-
     # Find a matrix N whose columns form a basis for the 
     # nullspace of A; that is, AN = 0.
     N = find_nullspace(Q, L, U)
 
+    # Find a particular solution Ac = b using pivot variables,
+    # setting all free variables to 0.
+    c = find_particular_solution(P, Q, L, U, b)   # Returns NONE if no particular solution
+
     # Return in order (particular solution, nullspace basis)
-    return N, c
+    return c, N
 
 
 
