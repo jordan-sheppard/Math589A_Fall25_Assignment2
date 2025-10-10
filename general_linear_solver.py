@@ -400,8 +400,9 @@ def solve(A, b):
     c = np.zeros_like(b)
     for i in range(b.shape[1]):
       b_vec = b[:,i]
+      logger.info(f"b_vec = {str(b_vec)}")
       c_vec = find_particular_solution(P, Q, L, U, b_vec)   # Returns NONE if no particular solution
-      
+      logger.info(f"c_vec = {str(c_vec)}")
       # If any inconsistency, return None! Otherwise, store as column
       if c_vec is None:
         return None, N
