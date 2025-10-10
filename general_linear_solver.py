@@ -397,7 +397,7 @@ def solve(A, b):
 
     # Find a particular solution Ac = b using pivot variables,
     # setting all free variables to 0.
-    c = np.zeros_like(b)
+    c = np.zeros((n, b.shape[1]))
     for i in range(b.shape[1]):
       b_vec = b[:,i]
       logger.info(f"b_vec = {str(b_vec)}")
