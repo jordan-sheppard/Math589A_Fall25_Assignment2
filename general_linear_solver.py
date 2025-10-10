@@ -163,7 +163,8 @@ def find_particular_solution(
   Q: np.ndarray,
   L: np.ndarray,
   U: np.ndarray,
-  b: np.ndarray
+  b: np.ndarray,
+  tol: float = 1e-6
 ) -> Optional[np.ndarray]:
     """Finds a particular solution (c) to Ax=b, where 
     A is decomposed using PAQ = LU.
@@ -191,6 +192,8 @@ def find_particular_solution(
     # --- (0) Preprocessing ---
     # Get dimension (n) of solution vector, and rank of A (r) 
     r, n = U.shape
+    m = L.shape[0]
+    max_rank = min(m, n)
 
     # Edge case: zero rank - return vector of all zeros as particular solution 
     if r == 0:
@@ -205,6 +208,13 @@ def find_particular_solution(
     # Solve for the first r rows (where r = rank(A)); the
     # rest of y are free variables.
     b_permuted = P @ b
+
+    # Check for inconsistency (the non-y-pivot entries
+    # of b should all be zeros for a consistent system)
+    if r < max_rank and np.max(np.abs(b_permuted[r:])) > tol:
+      logger.info("Inconsistent system found! (Nonzero entries in tail of permuted b).")
+      return None
+    
     logger.info(f"b = {str(b)}")
     logger.info(f"b_permuted = {str(b_permuted)}")
     y_pivot = forward_sub(L[:r,:r], b_permuted[:r])
@@ -392,7 +402,7 @@ def solve(A, b):
     # nullspace of A; that is, AN = 0.
     N = find_nullspace(Q, L, U)
 
-    # Return in order (particular, nullspace)
+    # Return in order (particular solution, nullspace basis)
     return c, N
 
 
