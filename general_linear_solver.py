@@ -121,6 +121,9 @@ def forward_sub(L: np.ndarray, b: np.ndarray) -> np.ndarray:
     using forward substitution.
     Assumes all diagonal entries of L are nonzero.
     """
+    logger.info("Entering forward_sub() . . .")
+    logger.info(f"Passed in L:\n{str(L)}")
+    logger.info(f"Passed in b:\n{str(b)}")
     r = L.shape[0]  # Number of rows
     x = np.zeros(r)
     for i in range(r):
@@ -184,10 +187,10 @@ def find_particular_solution(
     at the end of the vector before then transforming
     back to x.
     """
+    logger.info("Entering find_particular_solution()...")
     # --- (0) Preprocessing ---
     # Get dimension (n) of solution vector, and rank of A (r) 
-    r = L.shape[0]
-    n = U.shape[1]
+    r, n = U.shape
 
     # Edge case: zero rank - return vector of all zeros as particular solution 
     if r == 0:
@@ -202,13 +205,18 @@ def find_particular_solution(
     # Solve for the first r rows (where r = rank(A)); the
     # rest of y are free variables.
     b_permuted = P @ b
-    y_pivot = forward_sub(L[:r,:], b_permuted[:r])
+    logger.info(f"b = {str(b)}")
+    logger.info(f"b_permuted = {str(b_permuted)}")
+    y_pivot = forward_sub(L[:r,:r], b_permuted[:r])
+    logger.info(f"y_pivot = {str(y_pivot)}")
 
     # --- (ii) Solve U (x_permuted) = y for x_permuted ---
     # Solve first for pivot variables (z): U_B z = y_pivot
     # (where U_B is the first r columns of U)
     # Solve using back substitution.
+    logger.info(f"U_B = {str(U_B)}")
     x_permuted_pivot = backward_sub(U_B, y_pivot)
+    logger.info(f"x_permuted_pivot = {str(x_permuted_pivot)}")
     
     # If the pivot system is inconsistent, return None
     if x_permuted_pivot is None:  
@@ -245,7 +253,13 @@ def find_nullspace(
       # Set free variable x_i = 1, all other free variables 0
       # and solve for pivot variables in homogeneous system
       # Ux = 0
-      n_i_permuted = backward_sub(U_B, -U_F[:,i])
+      n_i_permuted_pivot = backward_sub(U_B, -U_F[:,i])
+      if n_i_permuted_pivot is None:
+        logger.error("Inconsistent system in back substitution for null space. This is troublesome.")
+        raise ValueError("Inconsistent system in back substitution for null space")
+      n_i_permuted_free = np.zeros(n-r)
+      n_i_permuted_free[i] = 1.
+      n_i_permuted = np.hstack((n_i_permuted_pivot, n_i_permuted_free)) 
 
       # Make sure to permute variables in correct order.
       N[:,i] = Q @ n_i_permuted
