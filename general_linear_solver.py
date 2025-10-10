@@ -375,11 +375,7 @@ def solve(A, b):
     - This stub assumes an implementation will rely on paqlu_decomposition_in_place.
     - The function should preserve shapes and dtypes consistently; if b is
       real and A is real, return real N and c; if complex, return complex types.
-
     """
-    # Create 1D b if 2D b passed in 
-    b = b.flatten()
-
     # Handle edge cases 
     m, n = A.shape 
     if m == 0 and n==0:   # Empty matrix 
